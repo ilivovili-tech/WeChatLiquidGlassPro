@@ -73,6 +73,29 @@ struct DashboardView: View {
             .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
                 handleFolder(result)
             }
+            .confirmationDialog(
+                "确认删除这份备份？",
+                isPresented: Binding(
+                    get: { backupToDelete != nil },
+                    set: { if !$0 { backupToDelete = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button("删除备份", role: .destructive) {
+                    guard let record = backupToDelete else { return }
+                    do {
+                        try BackupManager.deleteBackup(record)
+                        refreshBackups()
+                        message = "备份已删除；原始文件不受影响。"
+                    } catch {
+                        message = "删除失败：\(error.localizedDescription)"
+                    }
+                    backupToDelete = nil
+                }
+                Button("取消", role: .cancel) { backupToDelete = nil }
+            } message: {
+                Text("只会删除本应用 Backups 目录中的副本，不会删除你在文件 App 中的原始文件。")
+            }
             .onAppear { refreshBackups() }
         }
     }
@@ -202,13 +225,7 @@ struct DashboardView: View {
                             }
                             Spacer(minLength: 4)
                             Button(role: .destructive) {
-                                do {
-                                    try BackupManager.deleteBackup(record)
-                                    refreshBackups()
-                                    message = "备份已删除；原始文件不受影响。"
-                                } catch {
-                                    message = "删除失败：\(error.localizedDescription)"
-                                }
+                                backupToDelete = record
                             } label: {
                                 Image(systemName: "trash")
                             }
