@@ -6,7 +6,7 @@ struct DashboardView: View {
     @State private var inspection: CacheInspection?
     @State private var message = "尚未选择文件夹"
     @State private var backupURL: URL?
-    @State private var reportURL: URL?
+    @State private var reportURL: URL?\n    @State private var backups: [BackupRecord] = []
 
     private var reportLines: [String] {
         [
@@ -118,7 +118,7 @@ struct DashboardView: View {
                 if let inspection {
                     row("文件夹", inspection.folderName)
                     row("exptappkey.cache", inspection.hasAppKey ? "已找到" : "未找到")
-                    row("exptappitem.cache", inspection.hasAppItem ? "已找到" : "未找到")
+                    row("exptappitem.cache", inspection.hasAppItem ? "已找到" : "未找到")\n                    row("文件数量", "\\(inspection.fileCount)")\n                    row("占用空间", inspection.formattedSize)
                     Text(inspection.summary).font(.footnote).foregroundStyle(.secondary)
                 }
             }.padding(.top, 5)
@@ -138,7 +138,7 @@ struct DashboardView: View {
                     }
                     do {
                         backupURL = try BackupManager.backupSelectedFolder(folder)
-                        message = "已将所选文件夹复制到本应用 Documents/Backups。"
+                        message = "备份已保存到本应用 Documents/Backups。"\n                        refreshBackups()
                     } catch {
                         message = "备份失败：\(error.localizedDescription)"
                     }
@@ -159,6 +159,62 @@ struct DashboardView: View {
             }.padding(.top, 5)
         }
         .glassPanel()
+    }
+
+    private var backupHistoryCard: some View {
+        GroupBox("本地备份记录") {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("仅显示本应用沙盒内的备份。删除操作不会影响原始文件。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Spacer()
+                    Button { refreshBackups() } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .accessibilityLabel("刷新备份记录")
+                }
+                if backups.isEmpty {
+                    Text("暂无备份记录").font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    ForEach(backups) { record in
+                        HStack(alignment: .center, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(record.url.lastPathComponent)
+                                    .font(.caption.monospaced())
+                                    .lineLimit(1)
+                                Text("\(record.fileCount) 个文件 · \(record.formattedSize) · \(record.createdAt.formatted(date: .numeric, time: .shortened))")
+                                    .font(.caption2).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 4)
+                            Button(role: .destructive) {
+                                do {
+                                    try BackupManager.deleteBackup(record)
+                                    refreshBackups()
+                                    message = "备份已删除；原始文件不受影响。"
+                                } catch {
+                                    message = "删除失败：\\(error.localizedDescription)"
+                                }
+                            } label: {
+                                Image(systemName: "trash")
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("删除此备份")
+                        }
+                        if record.id != backups.last?.id { Divider() }
+                    }
+                }
+            }
+            .padding(.top, 5)
+        }
+        .glassPanel()
+    }
+
+    private func refreshBackups() {
+        do {
+            backups = try BackupManager.listBackups()
+        } catch {
+            message = "读取备份记录失败：\\(error.localizedDescription)"
+        }
     }
 
     @State private var selectedFolder: URL?
