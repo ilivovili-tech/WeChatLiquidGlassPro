@@ -22,6 +22,7 @@ struct DashboardView: View {
             "Selected folder: \(inspection?.folderName ?? "not selected")",
             "File count: \(inspection?.fileCount ?? 0)",
             "Total size: \(inspection?.formattedSize ?? "not measured")",
+            "Data source: \(isSimulationData ? "SIMULATED TEST DATA - not real WeChat data" : "user-selected folder; not verified as WeChat-private data")",
             "exptappkey.cache: \(inspection?.hasAppKey == true ? "found" : "not confirmed")",
             "exptappitem.cache: \(inspection?.hasAppItem == true ? "found" : "not confirmed")",
             "Note: This app cannot access another app's private container."
