@@ -14,12 +14,14 @@ targets:
     platform: iOS
     sources:
       - path: WeChatLiquidGlassPro
+    info:
+      properties:
+        CFBundleDisplayName: WeChat Glass Pro
+        LSApplicationQueriesSchemes:
+          - weixin
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ilivovili.WeChatLiquidGlassPro
         PRODUCT_NAME: WeChatLiquidGlassPro
-        INFOPLIST_KEY_CFBundleDisplayName: WeChat Glass Pro
-        INFOPLIST_KEY_LSApplicationQueriesSchemes:
-          - weixin
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGNING_ALLOWED: NO
