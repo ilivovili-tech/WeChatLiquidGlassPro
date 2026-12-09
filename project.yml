@@ -28,6 +28,8 @@ targets:
         CFBundleDisplayName: WeChat Glass Pro
         LSApplicationQueriesSchemes:
           - weixin
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ilivovi.WeChatLiquidGlassPro
