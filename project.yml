@@ -1,0 +1,25 @@
+name: WeChatLiquidGlassPro
+options:
+  bundleIdPrefix: com.ilivovili
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  WeChatLiquidGlassPro:
+    type: application
+    platform: iOS
+    sources:
+      - path: WeChatLiquidGlassPro
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ilivovili.WeChatLiquidGlassPro
+        PRODUCT_NAME: WeChatLiquidGlassPro
+        INFOPLIST_KEY_CFBundleDisplayName: WeChat Glass Pro
+        INFOPLIST_KEY_LSApplicationQueriesSchemes:
+          - weixin
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
