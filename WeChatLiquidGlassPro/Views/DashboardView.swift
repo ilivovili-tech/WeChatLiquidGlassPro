@@ -6,16 +6,21 @@ struct DashboardView: View {
     @State private var inspection: CacheInspection?
     @State private var message = "尚未选择文件夹"
     @State private var backupURL: URL?
-    @State private var reportURL: URL?\n    @State private var backups: [BackupRecord] = []
+    @State private var reportURL: URL?
+    @State private var backups: [BackupRecord] = []
+    @State private var selectedFolder: URL?
 
     private var reportLines: [String] {
         [
             "WeChat Liquid Glass Pro - Diagnostic Report",
+            "Generated: \(Date().formatted(date: .complete, time: .standard))",
             "iOS: \(SystemInspector.osVersion)",
             "Build: \(SystemInspector.buildNumber)",
             "Device: \(SystemInspector.deviceModel)",
             "WeChat URL scheme: \(WeChatInspector.isURLSchemeAvailable ? "available" : "not detected")",
-            "Cache folder: \(inspection?.folderName ?? "not selected")",
+            "Selected folder: \(inspection?.folderName ?? "not selected")",
+            "File count: \(inspection?.fileCount ?? 0)",
+            "Total size: \(inspection?.formattedSize ?? "not measured")",
             "exptappkey.cache: \(inspection?.hasAppKey == true ? "found" : "not confirmed")",
             "exptappitem.cache: \(inspection?.hasAppItem == true ? "found" : "not confirmed")",
             "Note: This app cannot access another app's private container."
@@ -31,6 +36,7 @@ struct DashboardView: View {
                     wechatCard
                     cacheCard
                     backupCard
+                    backupHistoryCard
                     limitationCard
                     if let backupURL {
                         Text("备份完成：\(backupURL.lastPathComponent)")
@@ -66,13 +72,13 @@ struct DashboardView: View {
             .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
                 handleFolder(result)
             }
+            .onAppear { refreshBackups() }
         }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("液态玻璃诊断中心")
-                .font(.largeTitle.bold())
+            Text("液态玻璃诊断中心").font(.largeTitle.bold())
             Text("先检测设备能力，再决定是否存在安全、受支持的适配路径。")
                 .font(.subheadline).foregroundStyle(.secondary)
         }
@@ -108,7 +114,7 @@ struct DashboardView: View {
     private var cacheCard: some View {
         GroupBox("实验缓存结构检查") {
             VStack(alignment: .leading, spacing: 10) {
-                Text("仅检查你通过系统文件选择器主动授权的文件夹，不会扫描微信私有容器。")
+                Text("仅检查你通过系统文件选择器主动授权并导入的文件夹副本，不会扫描微信私有容器。")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button { showFolderPicker = true } label: {
                     Label("选择 mmexp 文件夹", systemImage: "folder")
@@ -118,7 +124,9 @@ struct DashboardView: View {
                 if let inspection {
                     row("文件夹", inspection.folderName)
                     row("exptappkey.cache", inspection.hasAppKey ? "已找到" : "未找到")
-                    row("exptappitem.cache", inspection.hasAppItem ? "已找到" : "未找到")\n                    row("文件数量", "\\(inspection.fileCount)")\n                    row("占用空间", inspection.formattedSize)
+                    row("exptappitem.cache", inspection.hasAppItem ? "已找到" : "未找到")
+                    row("文件数量", "\(inspection.fileCount)")
+                    row("占用空间", inspection.formattedSize)
                     Text(inspection.summary).font(.footnote).foregroundStyle(.secondary)
                 }
             }.padding(.top, 5)
@@ -127,9 +135,9 @@ struct DashboardView: View {
     }
 
     private var backupCard: some View {
-        GroupBox("备份与恢复") {
+        GroupBox("备份与报告") {
             VStack(alignment: .leading, spacing: 8) {
-                Text("选择文件夹后会先复制一份到本应用沙盒，之后可对这份副本生成备份。不会触碰微信沙盒，也不会修改原文件。")
+                Text("选择文件夹后会先复制一份到本应用沙盒。备份只处理这份副本，不修改原文件。")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button {
                     guard let folder = selectedFolder else {
@@ -138,7 +146,8 @@ struct DashboardView: View {
                     }
                     do {
                         backupURL = try BackupManager.backupSelectedFolder(folder)
-                        message = "备份已保存到本应用 Documents/Backups。"\n                        refreshBackups()
+                        message = "备份已保存到本应用 Documents/Backups。"
+                        refreshBackups()
                     } catch {
                         message = "备份失败：\(error.localizedDescription)"
                     }
@@ -146,6 +155,7 @@ struct DashboardView: View {
                     Label("备份已导入的文件夹", systemImage: "lock.doc")
                 }
                 .disabled(selectedFolder == nil)
+
                 Button {
                     do {
                         reportURL = try BackupManager.makeReport(reportLines)
@@ -165,7 +175,7 @@ struct DashboardView: View {
         GroupBox("本地备份记录") {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("仅显示本应用沙盒内的备份。删除操作不会影响原始文件。")
+                    Text("仅显示本应用沙盒内的备份。删除备份不会影响原始文件。")
                         .font(.footnote).foregroundStyle(.secondary)
                     Spacer()
                     Button { refreshBackups() } label: {
@@ -192,7 +202,7 @@ struct DashboardView: View {
                                     refreshBackups()
                                     message = "备份已删除；原始文件不受影响。"
                                 } catch {
-                                    message = "删除失败：\\(error.localizedDescription)"
+                                    message = "删除失败：\(error.localizedDescription)"
                                 }
                             } label: {
                                 Image(systemName: "trash")
@@ -209,16 +219,6 @@ struct DashboardView: View {
         .glassPanel()
     }
 
-    private func refreshBackups() {
-        do {
-            backups = try BackupManager.listBackups()
-        } catch {
-            message = "读取备份记录失败：\\(error.localizedDescription)"
-        }
-    }
-
-    @State private var selectedFolder: URL?
-
     private var limitationCard: some View {
         GroupBox("重要限制") {
             Text("本工具不会越狱、绕过沙盒、读取其他应用私有容器、伪造授权令牌或直接写入微信实验配置。App Groups 仅授予本应用自己的共享容器访问能力。")
@@ -226,6 +226,14 @@ struct DashboardView: View {
                 .padding(.top, 5)
         }
         .glassPanel()
+    }
+
+    private func refreshBackups() {
+        do {
+            backups = try BackupManager.listBackups()
+        } catch {
+            message = "读取备份记录失败：\(error.localizedDescription)"
+        }
     }
 
     private func row(_ title: String, _ value: String) -> some View {
@@ -245,6 +253,7 @@ struct DashboardView: View {
                 selectedFolder = importedURL
                 inspection = try CacheInspector.inspect(folder: importedURL)
                 message = "已安全导入所选文件夹副本，并完成检查。原文件未修改。"
+                refreshBackups()
             } catch {
                 selectedFolder = nil
                 inspection = nil
@@ -255,7 +264,6 @@ struct DashboardView: View {
         }
     }
 }
-
 
 private extension View {
     func glassPanel() -> some View {
