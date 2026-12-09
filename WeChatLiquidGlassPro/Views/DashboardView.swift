@@ -11,6 +11,7 @@ struct DashboardView: View {
     @State private var selectedFolder: URL?
     @State private var backupToDelete: BackupRecord?
     @State private var isSimulationData = false
+    @State private var detailBackup: BackupRecord?
 
     private var reportLines: [String] {
         [
@@ -97,6 +98,9 @@ struct DashboardView: View {
                 Button("取消", role: .cancel) { backupToDelete = nil }
             } message: {
                 Text("只会删除本应用 Backups 目录中的副本，不会删除你在文件 App 中的原始文件。")
+            }
+            .sheet(item: $detailBackup) { record in
+                BackupDetailView(record: record)
             }
             .onAppear { refreshBackups() }
         }
@@ -249,6 +253,13 @@ struct DashboardView: View {
                                     .font(.caption2).foregroundStyle(.secondary)
                             }
                             Spacer(minLength: 4)
+                            Button {
+                                detailBackup = record
+                            } label: {
+                                Image(systemName: "doc.text.magnifyingglass")
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel("查看备份详情并恢复")
                             Button(role: .destructive) {
                                 backupToDelete = record
                             } label: {
@@ -326,5 +337,109 @@ private extension View {
                     .strokeBorder(.white.opacity(0.28), lineWidth: 1)
             }
             .shadow(color: .black.opacity(0.06), radius: 14, x: 0, y: 7)
+    }
+}
+
+
+private struct BackupDetailView: View {
+    let record: BackupRecord
+    @Environment(\.dismiss) private var dismiss
+    @State private var files: [BackupFileInfo] = []
+    @State private var status = "正在读取备份清单…"
+    @State private var isVerified = false
+    @State private var restoredLocation: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("备份信息") {
+                    LabeledContent("备份名称", value: record.url.lastPathComponent)
+                    LabeledContent("文件数量", value: "\\(record.fileCount)")
+                    LabeledContent("占用空间", value: record.formattedSize)
+                    Text(status)
+                        .font(.footnote)
+                        .foregroundStyle(isVerified ? .green : .secondary)
+                }
+
+                Section("文件详情") {
+                    if files.isEmpty {
+                        Text("没有可显示的文件，或此备份来自旧版本。")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        ForEach(files) { file in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(file.relativePath)
+                                    .font(.subheadline)
+                                    .textSelection(.enabled)
+                                Text("\\(file.formattedSize) · SHA-256: \\(file.sha256.prefix(16))…")
+                                    .font(.caption2.monospaced())
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.vertical, 3)
+                        }
+                    }
+                }
+
+                Section("完整性与恢复") {
+                    Button {
+                        verify()
+                    } label: {
+                        Label("校验备份完整性", systemImage: "checkmark.shield")
+                    }
+                    Button {
+                        restore()
+                    } label: {
+                        Label("恢复到应用内独立目录", systemImage: "arrow.uturn.backward")
+                    }
+                    .disabled(!isVerified)
+                    if let restoredLocation {
+                        Text("恢复成功：\\(restoredLocation)")
+                            .font(.footnote).foregroundStyle(.green)
+                            .textSelection(.enabled)
+                    }
+                    Text("恢复前必须通过 SHA-256 校验。恢复只写入本应用 Documents/RestoredCopies，不会覆盖备份、原始文件或微信数据。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .navigationTitle("备份详情")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
+            .onAppear { loadDetails() }
+        }
+    }
+
+    private func loadDetails() {
+        do {
+            files = try BackupManager.fileDetails(for: record)
+            status = "已读取 \\(files.count) 个文件。请执行完整性校验后再恢复。"
+        } catch {
+            status = "读取失败：\\(error.localizedDescription)"
+        }
+    }
+
+    private func verify() {
+        do {
+            let result = try BackupManager.verifyBackup(record)
+            isVerified = result.isValid
+            status = result.message
+        } catch {
+            isVerified = false
+            status = "校验失败：\\(error.localizedDescription)"
+        }
+    }
+
+    private func restore() {
+        do {
+            let destination = try BackupManager.restoreBackup(record)
+            restoredLocation = destination.lastPathComponent
+            status = "恢复完成。"
+        } catch {
+            isVerified = false
+            status = "恢复失败：\\(error.localizedDescription)"
+        }
     }
 }
