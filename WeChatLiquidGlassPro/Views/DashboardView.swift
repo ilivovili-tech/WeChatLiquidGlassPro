@@ -129,7 +129,7 @@ struct DashboardView: View {
     private var backupCard: some View {
         GroupBox("备份与恢复") {
             VStack(alignment: .leading, spacing: 8) {
-                Text("可备份你通过文件选择器明确授权的文件夹。不会触碰微信沙盒，也不会修改原文件。")
+                Text("选择文件夹后会先复制一份到本应用沙盒，之后可对这份副本生成备份。不会触碰微信沙盒，也不会修改原文件。")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button {
                     guard let folder = selectedFolder else {
@@ -143,7 +143,7 @@ struct DashboardView: View {
                         message = "备份失败：\(error.localizedDescription)"
                     }
                 } label: {
-                    Label("备份已选择的文件夹", systemImage: "lock.doc")
+                    Label("备份已导入的文件夹", systemImage: "lock.doc")
                 }
                 .disabled(selectedFolder == nil)
                 Button {
@@ -184,12 +184,15 @@ struct DashboardView: View {
         switch result {
         case .success(let urls):
             guard let url = urls.first else { return }
-            selectedFolder = url
             do {
-                inspection = try CacheInspector.inspect(folder: url)
-                message = "文件夹检查完成。"
+                let importedURL = try BackupManager.importSelectedFolder(url)
+                selectedFolder = importedURL
+                inspection = try CacheInspector.inspect(folder: importedURL)
+                message = "已安全导入所选文件夹副本，并完成检查。原文件未修改。"
             } catch {
-                message = "检查失败：\(error.localizedDescription)"
+                selectedFolder = nil
+                inspection = nil
+                message = "导入或检查失败：\(error.localizedDescription)"
             }
         case .failure(let error):
             message = "未能选择文件夹：\(error.localizedDescription)"
