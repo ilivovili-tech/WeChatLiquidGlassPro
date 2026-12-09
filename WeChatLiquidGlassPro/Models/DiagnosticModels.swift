@@ -16,6 +16,12 @@ struct CacheInspection: Identifiable {
     let folderName: String
     let hasAppKey: Bool
     let hasAppItem: Bool
+    let fileCount: Int
+    let totalBytes: Int64
+
+    var formattedSize: String {
+        ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
+    }
 
     var summary: String {
         switch (hasAppKey, hasAppItem) {
@@ -24,5 +30,17 @@ struct CacheInspection: Identifiable {
         case (false, true): return "缺少 exptappkey.cache"
         case (false, false): return "未发现目标缓存文件"
         }
+    }
+}
+
+struct BackupRecord: Identifiable {
+    let url: URL
+    let fileCount: Int
+    let totalBytes: Int64
+    let createdAt: Date
+
+    var id: String { url.lastPathComponent }
+    var formattedSize: String {
+        ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
     }
 }
