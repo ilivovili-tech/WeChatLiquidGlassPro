@@ -49,7 +49,18 @@ struct DashboardView: View {
                 }
                 .padding()
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background {
+                LinearGradient(
+                    colors: [
+                        Color(uiColor: .systemBackground),
+                        Color(uiColor: .secondarySystemBackground),
+                        Color(uiColor: .systemGroupedBackground)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .ignoresSafeArea()
+            }
             .navigationTitle("WeChat Glass Pro")
             .navigationBarTitleDisplayMode(.inline)
             .fileImporter(isPresented: $showFolderPicker, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
@@ -77,6 +88,7 @@ struct DashboardView: View {
                 row("设备标识", SystemInspector.deviceModel)
             }.padding(.top, 5)
         }
+        .glassPanel()
     }
 
     private var wechatCard: some View {
@@ -90,6 +102,7 @@ struct DashboardView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }.padding(.top, 5)
         }
+        .glassPanel()
     }
 
     private var cacheCard: some View {
@@ -110,6 +123,7 @@ struct DashboardView: View {
                 }
             }.padding(.top, 5)
         }
+        .glassPanel()
     }
 
     private var backupCard: some View {
@@ -144,6 +158,7 @@ struct DashboardView: View {
                 }
             }.padding(.top, 5)
         }
+        .glassPanel()
     }
 
     @State private var selectedFolder: URL?
@@ -154,6 +169,7 @@ struct DashboardView: View {
                 .font(.footnote).foregroundStyle(.secondary)
                 .padding(.top, 5)
         }
+        .glassPanel()
     }
 
     private func row(_ title: String, _ value: String) -> some View {
@@ -178,5 +194,22 @@ struct DashboardView: View {
         case .failure(let error):
             message = "未能选择文件夹：\(error.localizedDescription)"
         }
+    }
+}
+
+
+private extension View {
+    func glassPanel() -> some View {
+        self
+            .padding(5)
+            .background(
+                .ultraThinMaterial,
+                in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .strokeBorder(.white.opacity(0.28), lineWidth: 1)
+            }
+            .shadow(color: .black.opacity(0.06), radius: 14, x: 0, y: 7)
     }
 }
