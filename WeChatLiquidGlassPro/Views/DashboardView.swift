@@ -7,7 +7,6 @@ struct DashboardView: View {
     @State private var message = "尚未选择文件夹"
     @State private var backupURL: URL?
     @State private var reportURL: URL?
-    @State private var showShare = false
 
     private var reportLines: [String] {
         [
