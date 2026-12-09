@@ -23,6 +23,7 @@ targets:
       - path: WeChatLiquidGlassPro/Services/BackupManager.swift
       - path: WeChatLiquidGlassPro/Views/DashboardView.swift
     info:
+      path: WeChatLiquidGlassPro/Info.plist
       properties:
         CFBundleDisplayName: WeChat Glass Pro
         LSApplicationQueriesSchemes:
