@@ -10,6 +10,7 @@ struct DashboardView: View {
     @State private var backups: [BackupRecord] = []
     @State private var selectedFolder: URL?
     @State private var backupToDelete: BackupRecord?
+    @State private var isSimulationData = false
 
     private var reportLines: [String] {
         [
