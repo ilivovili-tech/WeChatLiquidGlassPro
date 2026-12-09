@@ -138,7 +138,7 @@ enum BackupManager {
         let currentByPath = Dictionary(uniqueKeysWithValues: current.map { ($0.relativePath, $0) })
         guard expectedByPath.count == manifest.files.count,
               currentByPath.count == current.count,
-              expectedByPath.keys == currentByPath.keys else {
+              Set(expectedByPath.keys) == Set(currentByPath.keys) else {
             return BackupVerificationResult(isValid: false, checkedFiles: current.count, message: "文件清单不一致：可能有文件缺失、新增或路径变化。")
         }
         for (path, expected) in expectedByPath {
