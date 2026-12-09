@@ -44,3 +44,21 @@ struct BackupRecord: Identifiable {
         ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
     }
 }
+
+
+struct BackupFileInfo: Identifiable {
+    let relativePath: String
+    let byteCount: Int64
+    let sha256: String
+
+    var id: String { relativePath }
+    var formattedSize: String {
+        ByteCountFormatter.string(fromByteCount: byteCount, countStyle: .file)
+    }
+}
+
+struct BackupVerificationResult {
+    let isValid: Bool
+    let checkedFiles: Int
+    let message: String
+}
