@@ -13,7 +13,13 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: WeChatLiquidGlassPro
+      - path: WeChatLiquidGlassPro/WeChatLiquidGlassProApp.swift
+      - path: WeChatLiquidGlassPro/Models/DiagnosticModels.swift
+      - path: WeChatLiquidGlassPro/Services/SystemInspector.swift
+      - path: WeChatLiquidGlassPro/Services/WeChatInspector.swift
+      - path: WeChatLiquidGlassPro/Services/CacheInspector.swift
+      - path: WeChatLiquidGlassPro/Services/BackupManager.swift
+      - path: WeChatLiquidGlassPro/Views/DashboardView.swift
     info:
       properties:
         CFBundleDisplayName: WeChat Glass Pro
