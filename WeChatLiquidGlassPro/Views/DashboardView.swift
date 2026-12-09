@@ -145,7 +145,30 @@ struct DashboardView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
+
+                Button {
+                    do {
+                        let folder = try BackupManager.createSimulationFolder()
+                        selectedFolder = folder
+                        inspection = try CacheInspector.inspect(folder: folder)
+                        isSimulationData = true
+                        message = "模拟测试文件夹已生成。全部为虚构文本，不含真实微信数据。"
+                        refreshBackups()
+                    } catch {
+                        message = "生成模拟文件夹失败：\\(error.localizedDescription)"
+                    }
+                } label: {
+                    Label("开始模拟测试（无需测试文件）", systemImage: "testtube.2")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                Text("模拟模式只在本应用沙盒内创建虚构文件，用于测试检查、统计和备份流程。")
+                    .font(.caption).foregroundStyle(.secondary)
                 if let inspection {
+                    if isSimulationData {
+                        Label("模拟数据 · 非真实微信缓存", systemImage: "info.circle.fill")
+                            .font(.caption).foregroundStyle(.orange)
+                    }
                     row("文件夹", inspection.folderName)
                     row("exptappkey.cache", inspection.hasAppKey ? "已找到" : "未找到")
                     row("exptappitem.cache", inspection.hasAppItem ? "已找到" : "未找到")
@@ -161,7 +184,7 @@ struct DashboardView: View {
     private var backupCard: some View {
         GroupBox("备份与报告") {
             VStack(alignment: .leading, spacing: 8) {
-                Text("选择文件夹后会先复制一份到本应用沙盒。备份只处理这份副本，不修改原文件。")
+                Text(isSimulationData ? "当前选中的是本应用生成的模拟文件夹。备份只用于验证流程，不代表读取了微信数据。" : "选择文件夹后会先复制一份到本应用沙盒。备份只处理这份副本，不修改原文件。")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button {
                     guard let folder = selectedFolder else {
@@ -176,7 +199,7 @@ struct DashboardView: View {
                         message = "备份失败：\(error.localizedDescription)"
                     }
                 } label: {
-                    Label("备份已导入的文件夹", systemImage: "lock.doc")
+                    Label(isSimulationData ? "备份模拟文件夹" : "备份已导入的文件夹", systemImage: "lock.doc")
                 }
                 .disabled(selectedFolder == nil)
                 if selectedFolder == nil {
@@ -273,6 +296,7 @@ struct DashboardView: View {
             do {
                 let importedURL = try BackupManager.importSelectedFolder(url)
                 selectedFolder = importedURL
+                isSimulationData = false
                 inspection = try CacheInspector.inspect(folder: importedURL)
                 message = "已安全导入所选文件夹副本，并完成检查。原文件未修改。"
                 refreshBackups()
