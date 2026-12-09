@@ -9,6 +9,7 @@ struct DashboardView: View {
     @State private var reportURL: URL?
     @State private var backups: [BackupRecord] = []
     @State private var selectedFolder: URL?
+    @State private var backupToDelete: BackupRecord?
 
     private var reportLines: [String] {
         [
@@ -155,6 +156,10 @@ struct DashboardView: View {
                     Label("备份已导入的文件夹", systemImage: "lock.doc")
                 }
                 .disabled(selectedFolder == nil)
+                if selectedFolder == nil {
+                    Text("请先选择 mmexp 文件夹；导入成功后即可备份。")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
 
                 Button {
                     do {
